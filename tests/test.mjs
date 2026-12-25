@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
+import { createSession } from '../lib/auth.js';
 import { onRequest } from '../functions/yonetim/_middleware.js';
 import { onRequestGet, onRequestPut } from '../functions/yonetim/kaydet.js';
 import { onRequestGet as publicData } from '../functions/api/data.js';
@@ -12,31 +13,30 @@ const DB = { prepare(sql) {
     run: async () => ({ meta: { changes: Number(sqlite.prepare(sql).run(...args).changes) } }) };
   return s;
 } };
-const env = { DB, ACCESS_TEAM_DOMAIN: 't.cloudflareaccess.com', ACCESS_AUD: 'aud1', ADMIN_EMAIL: 'a@b.co' };
+const env = { DB, GITHUB_CLIENT_ID: 'id', GITHUB_CLIENT_SECRET: 'gizli', ADMIN_GITHUB: 'sahip', SESSION_SECRET: 'x'.repeat(40) };
+let githubUser = 'sahip';
+globalThis.fetch = async (url) => Response.json(String(url).includes('access_token') ? { access_token: 't' } : { login: githubUser });
 
-const alg = { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' };
-const pair = await crypto.subtle.generateKey(alg, true, ['sign', 'verify']);
-const jwk = { ...(await crypto.subtle.exportKey('jwk', pair.publicKey)), kid: 'k1' };
-globalThis.fetch = async () => Response.json({ keys: [jwk] });
-const b64 = (v) => Buffer.from(v).toString('base64url');
-async function token(over = {}, key = pair.privateKey) {
-  const body = b64(JSON.stringify({ alg: 'RS256', kid: 'k1' })) + '.' +
-    b64(JSON.stringify({ iss: 'https://t.cloudflareaccess.com', aud: ['aud1'], email: 'a@b.co', exp: Date.now() / 1000 + 60, ...over }));
-  return body + '.' + b64(Buffer.from(await crypto.subtle.sign(alg, key, Buffer.from(body))));
-}
-const gate = async (jwt, e = env) => (await onRequest({
-  request: new Request('https://x/yonetim/', { headers: jwt ? { 'Cf-Access-Jwt-Assertion': jwt } : {} }),
-  env: e, next: async () => new Response('panel') })).status;
+const call = (path, cookies = '', e = env) => onRequest({ request: new Request('https://x' + path, { headers: { Cookie: cookies } }), env: e, next: async () => new Response('panel') });
+const status = async (...a) => (await call(...a)).status;
 
-const other = await crypto.subtle.generateKey(alg, true, ['sign', 'verify']);
-assert.equal(await gate(await token()), 200, 'doğru giriş');
-assert.equal(await gate(null), 403, 'belge yok');
-assert.equal(await gate('a.b.c'), 403, 'saçma belge');
-assert.equal(await gate(await token({}, other.privateKey)), 403, 'sahte imza');
-assert.equal(await gate(await token({ exp: 1 })), 403, 'süresi dolmuş');
-assert.equal(await gate(await token({ email: 'kotu@b.co' })), 403, 'başka kişi');
-assert.equal(await gate(await token({ aud: ['x'] })), 403, 'başka uygulama');
-assert.equal(await gate(await token(), { DB }), 403, 'ayar yoksa kapalı');
+const session = '__Host-oturum=' + await createSession(env, 'sahip');
+assert.equal(await status('/yonetim/', session), 200, 'doğru oturum');
+assert.equal(await status('/yonetim/'), 403, 'oturum yok');
+assert.equal(await status('/yonetim/kaydet', session + 'x'), 403, 'bozuk imza');
+assert.equal(await status('/yonetim/', '__Host-oturum=' + await createSession(env, 'sahip', 1)), 403, 'süresi dolmuş');
+assert.equal(await status('/yonetim/', '__Host-oturum=' + await createSession(env, 'kotu')), 403, 'başka kişi');
+assert.equal(await status('/yonetim/', '__Host-oturum=' + await createSession({ SESSION_SECRET: 'y'.repeat(40) }, 'sahip')), 403, 'sahte anahtar');
+assert.equal(await status('/yonetim/', session, { DB }), 403, 'ayar yoksa kapalı');
+
+const start = await call('/yonetim/giris');
+const state = new URL(start.headers.get('Location')).searchParams.get('state');
+assert.ok(state && start.headers.get('Set-Cookie').includes('HttpOnly'));
+assert.equal(await status('/yonetim/donus?code=c&state=yanlis', '__Host-durum=' + state), 403, 'yanlış durum');
+assert.equal(await status('/yonetim/donus?code=c&state=' + state), 403, 'çerez yok');
+assert.equal(await status('/yonetim/donus?code=c&state=' + state, '__Host-durum=' + state), 302);
+githubUser = 'yabanci';
+assert.equal(await status('/yonetim/donus?code=c&state=' + state, '__Host-durum=' + state), 403, 'yabancı hesap');
 
 const put = (body, origin = 'https://x') => onRequestPut({ env, request: new Request('https://x/yonetim/kaydet',
   { method: 'PUT', headers: { Origin: origin, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }) });

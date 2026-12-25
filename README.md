@@ -8,7 +8,8 @@ Takım uygulaması. Telefona "Ana ekrana ekle" ile kurulur.
 
 ## Cloudflare ayarları
 - D1 veritabanı bağlantısı: `DB`
-- Değişkenler: `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`, `ADMIN_EMAIL`
+- Değişkenler: `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `ADMIN_GITHUB`, `SESSION_SECRET` (en az 32 karakter)
+- GitHub OAuth App dönüş adresi: `https://sm-mega.pages.dev/yonetim/donus`
 
 Ayarlar eksikse panel kapalı kalır.
 
