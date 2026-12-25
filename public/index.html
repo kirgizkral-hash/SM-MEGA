@@ -8,8 +8,9 @@
 <meta name="theme-color" content="#0B0B0D">
 <title>smimega</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-title" content="smimega">
+<link rel="apple-touch-icon" sizes="180x180" href="/icons/smg-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/smg-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Inter:wght@400;600&display=swap">
 <link rel="stylesheet" href="styles.css">
 </head>
@@ -24,8 +25,9 @@
       <p class="big">Yayın açıldı, takım oyunda</p>
       <a id="live-link" class="button" rel="noopener noreferrer" target="_blank">Yayını izle</a>
     </div>
-    <div class="card"><p class="muted">Sıradaki maç</p><div id="next"></div></div>
+    <div class="card"><p class="muted">Sıradaki maç</p><div id="next"></div><p id="countdown" class="tag"></p></div>
     <div class="card"><p class="muted">Son duyuru</p><p id="latest"></p></div>
+    <div id="links" class="links"></div>
     <button type="button" class="ghost" disabled>Bildirimler yakında</button>
   </section>
   <section id="matches" class="screen" hidden>
@@ -38,11 +40,16 @@
     <h1>DUYURULAR</h1>
     <div id="announcements"></div>
   </section>
+  <section id="team" class="screen" hidden>
+    <h1>KADRO</h1>
+    <div id="roster"></div>
+  </section>
 </main>
 <nav>
   <a href="#home"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"></path><path d="M5 10v10h14V10"></path></svg>Ana sayfa</a>
   <a href="#matches"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M8 3v4M16 3v4M3 10h18"></path></svg>Maçlar</a>
   <a href="#news"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10v4h4l9 5V5l-9 5z"></path><path d="M19 9a4 4 0 0 1 0 6"></path></svg>Duyurular</a>
+  <a href="#team"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2 20c0-4 3-6 7-6s7 2 7 6M16 5a3.5 3.5 0 0 1 0 6.5M18 14c2.5.8 4 3 4 6"></path></svg>Kadro</a>
 </nav>
 <script src="app.js"></script>
 </body>
