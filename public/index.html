@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0B0B0D">
+<title>smimega</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="splash" aria-hidden="true"><img src="icons/logo.png" alt=""></div>
+<img class="watermark" src="icons/logo.png" alt="">
+<main>
+  <section id="home" class="screen">
+    <header><img src="icons/logo.png" alt=""><h1>SMIMEGA</h1></header>
+    <div id="live" class="card hot" hidden>
+      <p class="tag">● CANLI</p>
+      <p class="big">Yayın açıldı, takım oyunda</p>
+      <a id="live-link" class="button" rel="noopener noreferrer" target="_blank">Yayını izle</a>
+    </div>
+    <div class="card"><p class="muted">Sıradaki maç</p><div id="next"></div></div>
+    <div class="card"><p class="muted">Son duyuru</p><p id="latest"></p></div>
+    <button type="button" class="ghost" disabled>Bildirimler yakında</button>
+  </section>
+  <section id="matches" class="screen" hidden>
+    <h1>MAÇLAR</h1>
+    <div id="upcoming"></div>
+    <h2>Biten maçlar</h2>
+    <div id="past"></div>
+  </section>
+  <section id="news" class="screen" hidden>
+    <h1>DUYURULAR</h1>
+    <div id="announcements"></div>
+  </section>
+</main>
+<nav>
+  <a href="#home"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"></path><path d="M5 10v10h14V10"></path></svg>Ana sayfa</a>
+  <a href="#matches"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M8 3v4M16 3v4M3 10h18"></path></svg>Maçlar</a>
+  <a href="#news"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10v4h4l9 5V5l-9 5z"></path><path d="M19 9a4 4 0 0 1 0 6"></path></svg>Duyurular</a>
+</nav>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+{
+  "live": { "on": false, "url": "" },
+  "matches": [
+    { "opponent": "Örnek Takım", "when": "Örnek gün · 21:00", "game": "Örnek oyun" }
+  ],
+  "announcements": [
+    { "date": "25 Aralık 2026", "title": "Uygulama hazırlanıyor", "text": "Bu örnek bir duyurudur." }
+  ]
+}
