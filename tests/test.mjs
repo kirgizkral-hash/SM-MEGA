@@ -51,4 +51,8 @@ assert.equal(saved.version, 2);
 assert.equal(saved.data.matches.length, 1);
 assert.equal(saved.data.links.kick, '');
 assert.equal(saved.data.gizli, undefined);
+globalThis.fetch = async () => Response.json({ error: 'incorrect_client_credentials' });
+const bad = await call('/yonetim/donus?code=c&state=' + state, '__Host-durum=' + state);
+assert.equal(bad.status, 403);
+assert.ok((await bad.text()).includes('gizli anahtarı kabul etmedi'));
 console.log('Tüm kontroller geçti');

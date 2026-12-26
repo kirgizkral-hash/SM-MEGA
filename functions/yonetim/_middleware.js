@@ -18,7 +18,7 @@ export async function onRequest({ request, env, next }) {
   if (url.pathname === '/yonetim/giris') {
     const state = randomState();
     const target = new URL('https://github.com/login/oauth/authorize');
-    target.search = new URLSearchParams({ client_id: env.GITHUB_CLIENT_ID, redirect_uri: callback, state, allow_signup: 'false' });
+    target.search = new URLSearchParams({ client_id: env.GITHUB_CLIENT_ID.trim(), redirect_uri: callback, state, allow_signup: 'false' });
     return reply(null, 302, [['Location', target.href], ['Set-Cookie', setCookie('__Host-durum', state, 600)]]);
   }
 
@@ -27,8 +27,14 @@ export async function onRequest({ request, env, next }) {
     const code = url.searchParams.get('code');
     // Girişi bu telefonun başlattığından emin ol.
     if (!code || !state || state !== cookie(request, '__Host-durum')) return reply(page('Giriş yarım kaldı, tekrar dene.', true), 403);
-    const login = await githubLogin(env, code, callback).catch(() => null);
-    if (!isAdmin(env, login)) return reply(page('Bu hesabın panele izni yok.', true), 403);
+    const { login, error } = await githubLogin(env, code, callback).catch(() => ({ error: 'kod' }));
+    if (error === 'anahtar') return reply(page('GitHub gizli anahtarı kabul etmedi. GITHUB_CLIENT_SECRET ya da GITHUB_CLIENT_ID yanlış.', true), 403);
+    if (error) return reply(page('GitHub girişi tamamlanamadı, tekrar dene.', true), 403);
+    if (!isAdmin(env, login)) {
+      // GitHub adlarında yalnızca harf, rakam ve tire olur; başka her şey silinir.
+      const name = String(login).replace(/[^A-Za-z0-9-]/g, '');
+      return reply(page(`Giren hesap: ${name}. Bu hesabın panele izni yok, ADMIN_GITHUB ayarını kontrol et.`, true), 403);
+    }
     return reply(null, 302, [
       ['Location', '/yonetim/'],
       ['Set-Cookie', setCookie('__Host-oturum', await createSession(env, login), HOURS * 3600)],
