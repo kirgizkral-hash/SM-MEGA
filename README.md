@@ -15,5 +15,5 @@ Ayarlar eksikse panel kapalı kalır.
 
 ## Durum
 1. Görünen kısım: hazır
-2. Yönetici paneli: kod hazır, Cloudflare ayarı bekliyor
-3. Bildirim: yapılacak
+2. Yönetici paneli: hazır
+3. Bildirim: hazır (en fazla 45 telefon)

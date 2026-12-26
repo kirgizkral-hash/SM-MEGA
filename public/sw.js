@@ -1,5 +1,5 @@
 // Önce internetten al; internet yoksa son kaydedilen hali göster.
-const CACHE = 'smimega-v2';
+const CACHE = 'smimega-v3';
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   if (request.method !== 'GET' || new URL(request.url).origin !== location.origin) return;
@@ -15,4 +15,17 @@ self.addEventListener('fetch', (event) => {
       })
       .catch(() => caches.match(request).then((hit) => hit || Response.error()))
   );
+});
+
+self.addEventListener('push', (event) => {
+  event.waitUntil(self.registration.showNotification('smimega', {
+    body: 'Yayın açıldı, takım oyunda!',
+    icon: '/icons/smg-192.png',
+    tag: 'canli'
+  }));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(clients.openWindow('/'));
 });

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
+import { onRequestGet as subscribeGet, onRequestPost as subscribePost } from '../functions/api/abone.js';
 import { createSession } from '../lib/auth.js';
 import { onRequest } from '../functions/yonetim/_middleware.js';
 import { onRequestGet, onRequestPut } from '../functions/yonetim/kaydet.js';
@@ -10,6 +11,7 @@ const DB = { prepare(sql) {
   let args = [];
   const s = { bind: (...a) => { args = a; return s; },
     first: async () => sqlite.prepare(sql).get(...args) ?? null,
+    all: async () => ({ results: sqlite.prepare(sql).all(...args) }),
     run: async () => ({ meta: { changes: Number(sqlite.prepare(sql).run(...args).changes) } }) };
   return s;
 } };
@@ -55,4 +57,26 @@ globalThis.fetch = async () => Response.json({ error: 'incorrect_client_credenti
 const bad = await call('/yonetim/donus?code=c&state=' + state, '__Host-durum=' + state);
 assert.equal(bad.status, 403);
 assert.ok((await bad.text()).includes('gizli anahtarı kabul etmedi'));
+// Bildirim
+const sub = (endpoint, origin = 'https://x') => subscribePost({ env, request: new Request('https://x/api/abone',
+  { method: 'POST', headers: { Origin: origin }, body: JSON.stringify({ endpoint }) }) });
+assert.equal((await sub('https://kotu.com/a')).status, 400, 'bilinmeyen adres');
+assert.equal((await sub('https://fcm.googleapis.com/a', 'https://kotu.com')).status, 403);
+assert.equal((await sub('https://fcm.googleapis.com/a')).status, 200);
+assert.equal((await sub('https://web.push.apple.com/b')).status, 200);
+const publicKey = (await (await subscribeGet({ env })).json()).key;
+const calls = [];
+globalThis.fetch = async (url, options) => { calls.push([url, options]); return new Response(null, { status: url.includes('apple') ? 410 : 201 }); };
+const now = await (await onRequestGet({ env })).json();
+const live = await (await put({ version: now.version, data: { live: { on: true } } })).json();
+assert.deepEqual(live.notified, { sent: 1, total: 2 });
+const [, token, k] = calls[0][1].headers.Authorization.match(/t=(.+), k=(.+)/);
+assert.equal(k, publicKey);
+const [h, c, sig] = token.split('.');
+const vk = await crypto.subtle.importKey('raw', Buffer.from(publicKey, 'base64url'), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+assert.ok(await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, vk, Buffer.from(sig, 'base64url'), Buffer.from(h + '.' + c)), 'imza');
+assert.equal(sqlite.prepare('SELECT COUNT(*) n FROM phones').get().n, 1, 'silinen telefon temizlenir');
+const again = await (await put({ version: now.version + 1, data: { live: { on: true } } })).json();
+assert.equal(again.notified, undefined, 'açıkken tekrar gitmez');
+
 console.log('Tüm kontroller geçti');

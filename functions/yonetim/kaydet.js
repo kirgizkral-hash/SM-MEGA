@@ -1,4 +1,5 @@
 import { clean, load, json } from '../../lib/data.js';
+import { notifyAll } from '../../lib/push.js';
 
 // Buraya gelen her istek önce _middleware.js'teki kilitten geçer.
 export async function onRequestGet({ env }) {
@@ -18,10 +19,16 @@ export async function onRequestPut({ request, env }) {
   if (!Number.isInteger(body?.version) || !body.data) return json({ error: 'eksik veri' }, 400);
 
   const data = clean(body.data);
+  const before = (await load(env.DB)).data;
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS store (id INTEGER PRIMARY KEY, version INTEGER NOT NULL, body TEXT NOT NULL)').run();
   const result = body.version === 0
     ? await env.DB.prepare('INSERT OR IGNORE INTO store (id, version, body) VALUES (1, 1, ?)').bind(JSON.stringify(data)).run()
     : await env.DB.prepare('UPDATE store SET version = version + 1, body = ? WHERE id = 1 AND version = ?').bind(JSON.stringify(data), body.version).run();
   if (!result.meta.changes) return json({ error: 'eski sürüm' }, 409);
-  return json({ version: body.version + 1, data });
+  // Bildirim yalnızca yayın kapalıyken açıldığında gider.
+  let notified;
+  if (data.live.on && !before.live?.on) {
+    notified = await notifyAll(env.DB, new URL(request.url).origin).catch(() => ({ sent: 0, total: -1 }));
+  }
+  return json({ version: body.version + 1, data, notified });
 }

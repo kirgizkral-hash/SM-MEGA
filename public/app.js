@@ -98,3 +98,40 @@ refresh();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+
+const notifyButton = document.getElementById('notify');
+const notifyHelp = (message) => { document.getElementById('notify-help').textContent = message; };
+const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+
+async function subscribe() {
+  const registration = await navigator.serviceWorker.ready;
+  let subscription = await registration.pushManager.getSubscription();
+  if (!subscription) {
+    const { key } = await (await fetch('/api/abone', { cache: 'no-store' })).json();
+    const bytes = Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+    subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes });
+  }
+  const response = await fetch('/api/abone', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ endpoint: subscription.endpoint }) });
+  if (!response.ok) throw new Error(response.status);
+  notifyButton.textContent = 'Bildirimler açık ✓';
+  notifyButton.disabled = true;
+  notifyHelp('');
+}
+
+notifyButton.addEventListener('click', async () => {
+  if (!supported) {
+    notifyHelp('iPhone\'da önce uygulamayı ana ekrana ekle, sonra oradaki simgeden açıp tekrar dene.');
+    return;
+  }
+  try {
+    if (await Notification.requestPermission() !== 'granted') {
+      notifyHelp('Bildirim izni kapalı. Telefon ayarlarından smimega için izin ver.');
+      return;
+    }
+    await subscribe();
+  } catch {
+    notifyHelp('Bildirim açılamadı. İnternetini kontrol edip tekrar dene.');
+  }
+});
+
+if (supported && Notification.permission === 'granted') subscribe().catch(() => {});

@@ -23,9 +23,12 @@ async function save(change) {
   $('panel').disabled = true;
   say('Kaydediliyor...');
   try {
-    ({ version, data } = await request({ method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ version, data: next }) }));
+    let notified;
+    ({ version, data, notified } = await request({ method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ version, data: next }) }));
     draw();
-    say('Kaydedildi.');
+    if (!notified) say('Kaydedildi.');
+    else if (notified.total < 0) say('Kaydedildi ama bildirim gönderilemedi.');
+    else say(`Kaydedildi. Bildirim: ${notified.total} telefondan ${notified.sent} tanesine gitti.`);
     return true;
   } catch (error) {
     if (error.status === 409) {
