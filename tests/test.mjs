@@ -79,4 +79,8 @@ assert.equal(sqlite.prepare('SELECT COUNT(*) n FROM phones').get().n, 1, 'siline
 const again = await (await put({ version: now.version + 1, data: { live: { on: true } } })).json();
 assert.equal(again.notified, undefined, 'açıkken tekrar gitmez');
 
+// Çıkış
+const out = await call('/yonetim/cikis', session);
+assert.ok(out.headers.get('Set-Cookie')?.includes('__Host-oturum=; Path=/; Max-Age=0'), 'çıkış çerezi siler');
+
 console.log('Tüm kontroller geçti');

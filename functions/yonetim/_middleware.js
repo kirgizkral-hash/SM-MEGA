@@ -15,6 +15,10 @@ export async function onRequest({ request, env, next }) {
   const url = new URL(request.url);
   const callback = url.origin + '/yonetim/donus';
 
+  if (url.pathname === '/yonetim/cikis') {
+    return reply(page('Çıkış yapıldı.', true), 200, [['Set-Cookie', setCookie('__Host-oturum', '', 0)]]);
+  }
+
   if (url.pathname === '/yonetim/giris') {
     const state = randomState();
     const target = new URL('https://github.com/login/oauth/authorize');

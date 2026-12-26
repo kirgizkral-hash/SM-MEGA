@@ -42,17 +42,18 @@ setInterval(tick, 15000);
 
 function render(data) {
   const matches = data.matches || [];
-  const upcoming = matches.filter((m) => !m.score);
+  // 6 saatten eski maç, skoru girilmese de bitmiş sayılır.
+  const open = (m) => !m.score && Date.parse(m.at) > Date.now() - 6 * 3600000;
+  const upcoming = matches.filter(open);
   const news = data.announcements || [];
-  // 6 saatten eski, skoru girilmemiş maç "sıradaki" sayılmaz.
-  const next = upcoming.find((m) => Date.parse(m.at) > Date.now() - 6 * 3600000);
+  const next = upcoming[0];
   nextAt = next ? next.at : '';
   tick();
 
   fill('next', next ? [el('p', 'smimega – ' + next.opponent, 'big'), el('p', [when(next.at), next.game].filter(Boolean).join(' · '), 'muted')] : [], 'Henüz maç girilmedi.');
   document.getElementById('latest').textContent = news[0] ? news[0].title : 'Henüz duyuru yok.';
   fill('upcoming', upcoming.map(matchCard), 'Yaklaşan maç yok.');
-  fill('past', matches.filter((m) => m.score).map(matchCard), 'Biten maç yok.');
+  fill('past', matches.filter((m) => !open(m)).map(matchCard), 'Biten maç yok.');
   fill('announcements', news.map((n) => card([[day(n.at), 'muted'], [n.title, 'big'], [n.text, '']])), 'Henüz duyuru yok.');
   fill('roster', (data.roster || []).map((p) => card([[p.nick, 'big'], [p.role, 'muted']])), 'Kadro henüz girilmedi.');
 
