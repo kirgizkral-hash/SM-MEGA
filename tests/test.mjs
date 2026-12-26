@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { SECURITY_HEADERS } from '../lib/data.js';
 import { DatabaseSync } from 'node:sqlite';
 import { onRequestGet as subscribeGet, onRequestPost as subscribePost } from '../functions/api/abone.js';
 import { createSession } from '../lib/auth.js';
 import { onRequest } from '../functions/yonetim/_middleware.js';
-import { onRequestGet, onRequestPut } from '../functions/yonetim/kaydet.js';
+import { onRequestDelete, onRequestGet, onRequestPut } from '../functions/yonetim/kaydet.js';
 import { onRequestGet as publicData } from '../functions/api/data.js';
 
 const sqlite = new DatabaseSync(':memory:');
@@ -82,5 +84,19 @@ assert.equal(again.notified, undefined, 'açıkken tekrar gitmez');
 // Çıkış
 const out = await call('/yonetim/cikis', session);
 assert.ok(out.headers.get('Set-Cookie')?.includes('__Host-oturum=; Path=/; Max-Age=0'), 'çıkış çerezi siler');
+
+// Bildirim listesini sıfırlama
+const wipe = (origin) => onRequestDelete({ env, request: new Request('https://x/yonetim/kaydet', { method: 'DELETE', headers: { Origin: origin } }) });
+const count = () => sqlite.prepare('SELECT COUNT(*) n FROM phones').get().n;
+assert.equal((await wipe('https://kotu.com')).status, 403);
+assert.equal(count(), 1, 'başka site silemez');
+assert.equal((await wipe('https://x')).status, 200);
+assert.equal(count(), 0);
+assert.equal((await sub('https://a:b@fcm.googleapis.com/a')).status, 400, 'kullanıcılı adres');
+
+// Güvenlik başlıkları iki yerde aynı olmalı
+const fileHeaders = readFileSync(new URL('../public/_headers', import.meta.url), 'utf8');
+for (const [k, v] of Object.entries(SECURITY_HEADERS)) assert.ok(fileHeaders.includes(`${k}: ${v}`), k);
+assert.ok(SECURITY_HEADERS['Permissions-Policy'] && SECURITY_HEADERS['Cross-Origin-Opener-Policy']);
 
 console.log('Tüm kontroller geçti');

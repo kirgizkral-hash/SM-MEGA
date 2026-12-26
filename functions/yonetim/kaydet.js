@@ -1,9 +1,16 @@
 import { clean, load, json } from '../../lib/data.js';
-import { notifyAll } from '../../lib/push.js';
+import { clearPhones, notifyAll } from '../../lib/push.js';
 
 // Buraya gelen her istek önce _middleware.js'teki kilitten geçer.
 export async function onRequestGet({ env }) {
   return json(await load(env.DB));
+}
+
+export async function onRequestDelete({ request, env }) {
+  if (request.headers.get('Origin') !== new URL(request.url).origin) return json({ error: 'kaynak' }, 403);
+  if (!env.DB) return json({ error: 'veritabanı bağlı değil' }, 503);
+  await clearPhones(env.DB);
+  return json({ ok: true });
 }
 
 export async function onRequestPut({ request, env }) {

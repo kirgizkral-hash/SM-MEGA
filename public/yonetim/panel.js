@@ -99,4 +99,14 @@ $('live-button').addEventListener('click', () => {
   if (confirm(on ? 'Herkese CANLI gösterilsin mi?' : 'Yayın bitti olarak işaretlensin mi?')) save((d) => { d.live.on = on; });
 });
 
+$('reset-phones').addEventListener('click', async () => {
+  if (!confirm('Liste silinsin mi? Uygulamayı tekrar açmayan telefona bildirim gitmez.')) return;
+  try {
+    await request({ method: 'DELETE' });
+    say('Bildirim listesi sıfırlandı.');
+  } catch {
+    say('Sıfırlanamadı. Sayfayı yenileyip tekrar giriş yap.');
+  }
+});
+
 load().then(() => say('')).catch(() => say('Açılamadı. Giriş yapılmamış ya da kurulum eksik olabilir.'));
